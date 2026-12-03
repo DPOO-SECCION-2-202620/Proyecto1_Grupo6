@@ -159,6 +159,18 @@ public class Torneo {
         this.recaudoTotal = recaudo;
     }
 
+     
+    
+    public void restaurarGanador(Socio ganador) {
+    	if(estado != Estado.FINALIZADO) throw new IllegalStateException("Solo un torneo finalizado tiene ganador");
+    	this.ganador = ganador;
+    }
+    
+    
+    
+    
+    
+    
     public void iniciar() {
         if (estado != Estado.ABIERTAS) throw new IllegalStateException("No se puede iniciar el torneo");
         estado = Estado.EN_CURSO;

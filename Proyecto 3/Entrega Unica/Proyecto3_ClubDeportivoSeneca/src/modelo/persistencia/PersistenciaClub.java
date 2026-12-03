@@ -40,8 +40,9 @@ public class PersistenciaClub {
         List<String> turnos = new ArrayList<>();
         for (Usuario usuario : club.getUsuarios()) {
             String tipo = tipoUsuario(usuario);
+            String saldo = (usuario instanceof Socio) ? String.valueOf(((Socio) usuario).getSaldo()) : "0";
             usuarios.add(linea(tipo, usuario.getLogin(), usuario.getPassword(), usuario.getNombre(),
-                    usuario.getFechaNacimiento().toString(), String.valueOf(usuario.getPuntos())));
+                    usuario.getFechaNacimiento().toString(), String.valueOf(usuario.getPuntos()), saldo));
             if (usuario instanceof Empleado) {
                 Empleado empleado = (Empleado) usuario;
                 for (Turno turno : empleado.getTurnos()) {
@@ -70,7 +71,7 @@ public class PersistenciaClub {
                     t.getHoraInicio() == null ? "" : t.getHoraInicio().toString(),
                     t.getHoraFin() == null ? "" : t.getHoraFin().toString(),
                     t.getEstado().name(), String.valueOf(t.getCuposPreferencialesDisponibles()),
-                    String.valueOf(t.getCuposEstandarDisponibles()), String.valueOf(t.getRecaudoTotal())));
+                    String.valueOf(t.getCuposEstandarDisponibles()), String.valueOf(t.getRecaudoTotal()), t.getGanador() == null ?"" : t.getGanador().getLogin()));
             for (InscripcionTorneoEmpleado inscripcion : t.getInscripcionesEmpleados()) {
                 inscripciones.add(linea(t.getIdTorneo(), inscripcion.getEmpleado().getLogin()));
             }
@@ -90,9 +91,10 @@ public class PersistenciaClub {
     /** Reconstruye un Club nuevo; no agrega datos sobre un Club ya cargado. */
     public Club cargar() throws IOException {
         Club club = new Club();
-        for (String[] row : leer("usuarios.txt", 6)) {
+        for (String[] row : leer("usuarios.txt", 7)) {
             Usuario usuario = nuevoUsuario(row[0],row[1],row[2],row[3],LocalDate.parse(row[4]));
             usuario.sumarPuntos(Integer.parseInt(row[5]));
+            if (usuario instanceof Socio) ((Socio) usuario).agregarSaldo(Double.parseDouble(row[6]));
             if (club.buscarUsuario(usuario.getLogin()) != null)
                 throw new IOException("Login duplicado en usuarios.txt: " + usuario.getLogin());
             club.agregarUsuario(usuario);
@@ -113,7 +115,7 @@ public class PersistenciaClub {
             if (club.buscarTorneo(torneo.getIdTorneo()) != null)
                 throw new IOException("ID de torneo duplicado: " + torneo.getIdTorneo());
             club.agregarTorneo(torneo);
-            if (row.length == 13) estadosTorneo.add(row);
+            if (row.length >= 13) estadosTorneo.add(row);
         }
         for (String[] row : leer("inscripciones_empleados.txt", 2)) {
             Usuario u = club.buscarUsuario(row[1]);
@@ -133,6 +135,11 @@ public class PersistenciaClub {
             try {
                 club.buscarTorneo(row[0]).restaurarEstado(Torneo.Estado.valueOf(row[9]),
                     Integer.parseInt(row[10]), Integer.parseInt(row[11]), Double.parseDouble(row[12]));
+                if (row.length == 14 && !row[13].isEmpty()) {
+                	Usuario g = club.buscarUsuario(row[13]);
+                	if(!(g instanceof Socio)) throw new IOException("Ganador inexistente en torneo " + row[0]);
+                	club.buscarTorneo(row[0]).restaurarGanador((Socio) g);
+                }
             } catch (RuntimeException ex) {
                 throw new IOException("Estado de torneo invalido: " + row[0], ex);
             }
