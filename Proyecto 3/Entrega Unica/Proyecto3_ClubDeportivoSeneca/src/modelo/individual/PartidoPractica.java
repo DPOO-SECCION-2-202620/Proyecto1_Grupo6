@@ -197,7 +197,7 @@ public class PartidoPractica {
                 0, jugador.getPuntajeRanking() + cambio1
             );
 
-            jugador.actualizarRanking(nuevo);
+            jugador.registrarPartido(fecha, sets1>sets2,nuevo);
         }
 
         for (EstadisticaIndividual estadistica : equipo2) {

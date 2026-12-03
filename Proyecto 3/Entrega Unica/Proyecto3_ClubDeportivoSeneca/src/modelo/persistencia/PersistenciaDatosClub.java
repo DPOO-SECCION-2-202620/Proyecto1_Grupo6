@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+
 import modelo.Club;
 import modelo.comun.Alergeno;
 import modelo.comun.CategoriaArticulo;
@@ -18,6 +19,7 @@ import modelo.comun.TipoDisciplina;
 import modelo.comun.TipoTemperatura;
 import modelo.individual.DisciplinaIndividual;
 import modelo.individual.InscripcionIndividual;
+import modelo.individual.RegistroPartidoIndividual;
 import modelo.individual.Reserva;
 import modelo.tienda.ArticuloTienda;
 import modelo.tienda.Bebida;
@@ -48,7 +50,9 @@ public class PersistenciaDatosClub {
         List<String> disciplinas = new ArrayList<>();
         List<String> inscripciones = new ArrayList<>();
         List<String> reservas = new ArrayList<>();
-
+        List<String> historial = new ArrayList<>();
+        
+        
         for (Ubicacion u : club.getUbicaciones()) {
             ubicaciones.add(linea(u.getNombre()));
         }
@@ -84,6 +88,10 @@ public class PersistenciaDatosClub {
             for (InscripcionIndividual i : d.getInscripciones()) {
                 inscripciones.add(linea(d.getTipo().name(), i.getSocio().getLogin(), i.getNivel().name(),
                         Integer.toString(i.getPuntajeRanking())));
+                for (RegistroPartidoIndividual reg : i.getHistorial()) {
+                    historial.add(linea(d.getTipo().name(), i.getSocio().getLogin(), reg.getFecha().toString(),
+                            Boolean.toString(reg.isGano()), Integer.toString(reg.getPuntajeDespues())));
+                }
             }
             for (Reserva r : d.getReservas()) {
                 reservas.add(linea(d.getTipo().name(), r.getSocio().getLogin(),r.getCodigoInstalacion(),
@@ -98,6 +106,7 @@ public class PersistenciaDatosClub {
         escribir("disciplinas.txt",disciplinas);
         escribir("inscripciones_individuales.txt",inscripciones);
         escribir("reservas.txt",reservas);
+        escribir("historial_partidos.txt", historial);
     }
 
     public void cargarSobre(Club club) throws IOException {
@@ -146,12 +155,21 @@ public class PersistenciaDatosClub {
                 if (club.buscarDisciplina(tipo)!=null) throw new IOException("Disciplina repetida: " + tipo);
                 club.agregarDisciplinaIndividual(new DisciplinaIndividual(tipo,Integer.parseInt(row[1])));
             }
+            
             for (String[] row:leer("inscripciones_individuales.txt",4)) {
                 DisciplinaIndividual d=club.buscarDisciplina(TipoDisciplina.valueOf(row[0]));
                 Usuario u=club.buscarUsuario(row[1]);
                 if(d==null || !(u instanceof Socio)) throw new IOException("Inscripcion sin socio/academia: " + row[1]);
                 InscripcionIndividual i=d.inscribirSocio((Socio)u,Nivel.valueOf(row[2]));
                 i.actualizarRanking(Integer.parseInt(row[3]));
+            }
+            for (String[] row : leer("historial_partidos.txt", 5)) {
+                DisciplinaIndividual d = club.buscarDisciplina(TipoDisciplina.valueOf(row[0]));
+                Usuario u = club.buscarUsuario(row[1]);
+                InscripcionIndividual i = (d != null && u instanceof Socio) ? d.buscarInscripcion((Socio) u) : null;
+                if (i == null) throw new IOException("Historial sin inscripcion: " + row[1]);
+                i.restaurarRegistro(new RegistroPartidoIndividual(LocalDate.parse(row[2]),
+                        Boolean.parseBoolean(row[3]), Integer.parseInt(row[4])));
             }
             for (String[] row:leer("reservas.txt",8)) {
                 DisciplinaIndividual d=club.buscarDisciplina(TipoDisciplina.valueOf(row[0]));
