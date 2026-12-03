@@ -167,7 +167,7 @@ public class PersistenciaClub {
         for (String linea : Files.readAllLines(ruta, StandardCharsets.UTF_8)) {
             if (linea.isEmpty()) continue;
             String[] row = linea.split(";", -1);
-            if (row.length != 9 && row.length != 13)
+            if (row.length != 9 && row.length != 13 && row.length != 14)
                 throw new IOException("torneos.txt requiere 9 o 13 columnas");
             filas.add(row);
         }
