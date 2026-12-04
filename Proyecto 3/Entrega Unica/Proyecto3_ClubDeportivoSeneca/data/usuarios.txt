@@ -1,3 +1,8 @@
-SOCIO;socio1;1234;Socio de prueba;2004-02-15;120;0
+SOCIO;socio1;1234;Socio de prueba;2004-02-15;120;0.0
+SOCIO;ana;1234;Ana Gomez;2003-05-10;0;0.0
+SOCIO;beto;1234;Beto Ruiz;2002-08-22;0;0.0
+SOCIO;carla;1234;Carla Diaz;2004-01-03;0;0.0
+SOCIO;diego;1234;Diego Rojas;2001-11-30;0;0.0
+SOCIO;elena;1234;Elena Prieto;2003-03-18;0;0.0
 EMPLEADO;empleado1;1234;Empleado de prueba;1998-07-10;0;0
 ADMINISTRADOR;admin1;1234;Admin de prueba;1986-03-20;0;0
