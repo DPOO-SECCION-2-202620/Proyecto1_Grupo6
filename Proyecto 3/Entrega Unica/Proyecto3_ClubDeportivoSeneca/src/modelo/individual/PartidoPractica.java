@@ -209,7 +209,7 @@ public class PartidoPractica {
                 0, jugador.getPuntajeRanking() + cambio2
             );
 
-            jugador.actualizarRanking(nuevo);
+            jugador.registrarPartido(fecha,sets2>sets1,nuevo);
         }
 
         resultadoRegistrado = true;
