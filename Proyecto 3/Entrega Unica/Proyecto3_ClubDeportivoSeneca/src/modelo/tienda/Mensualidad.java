@@ -6,7 +6,7 @@ import modelo.usuarios.Socio;
 
 public class Mensualidad {
 
-	private static final double VALOR = 78000000;
+	private static final double VALOR = 150000	;
 	
 	private LocalDate fechaPago;
 	private Socio socio;

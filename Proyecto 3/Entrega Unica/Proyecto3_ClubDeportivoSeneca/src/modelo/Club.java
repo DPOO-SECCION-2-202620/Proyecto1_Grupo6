@@ -7,22 +7,30 @@ import java.util.List;
 
 import modelo.comun.Modalidad;
 import modelo.comun.TipoDisciplina;
+import modelo.comun.TipoIngreso;
 import modelo.deportes.Equipo;
 import modelo.individual.DisciplinaIndividual;
+import modelo.individual.EstadisticaIndividual;
+import modelo.individual.EstadisticaTenisMesa;
+import modelo.individual.EstadisticaTenisPadel;
+import modelo.individual.InscripcionIndividual;
+import modelo.individual.PartidoPractica;
 import modelo.individual.Reserva;
 import modelo.tienda.ArticuloCafeteria;
 import modelo.tienda.ArticuloTienda;
 import modelo.tienda.DetalleVenta;
 import modelo.tienda.ExistenciaArticulo;
+import modelo.tienda.Mensualidad;
 import modelo.tienda.Producto;
+import modelo.tienda.RegistroIngreso;
 import modelo.tienda.SugerenciaProducto;
 import modelo.tienda.Ubicacion;
 import modelo.tienda.Venta;
 import modelo.tienda.VentaCafeteria;
 import modelo.tienda.VentaTienda;
 import modelo.torneos.BonoDeDescuento;
-import modelo.torneos.Torneo;
 import modelo.torneos.InscripcionTorneoEmpleado;
+import modelo.torneos.Torneo;
 import modelo.usuarios.Empleado;
 import modelo.usuarios.Socio;
 import modelo.usuarios.Usuario;
@@ -35,6 +43,10 @@ public class Club {
 	private List<Producto> productos;
 	private List<SugerenciaProducto>sugerencias;
 	private List<Torneo> torneos;
+	private List<RegistroIngreso> ingresos;
+	
+	
+	
 	public Club() {
 		this.disciplinas = new ArrayList<>();
 		this.existencias = new ArrayList<>();
@@ -43,6 +55,7 @@ public class Club {
 		this.torneos = new ArrayList<>();
 		this.ubicaciones = new ArrayList<>();
 		this.usuarios = new ArrayList<>();
+		this.ingresos = new ArrayList<>();
 	}
 	
 	
@@ -350,6 +363,13 @@ public class Club {
 		}
 		
 		venta.registrarPuntosGanados();
+		
+		if (venta instanceof VentaCafeteria) {
+			ingresos.add(new RegistroIngreso(venta.getFecha(), TipoIngreso.CAFETERIA, venta.calcularTotalConDescuento()));
+		} else {
+			ingresos.add(new RegistroIngreso(venta.getFecha(), TipoIngreso.TIENDA, venta.calcularTotalConDescuento()));
+		}
+		
 		return venta;
 	}
 	public String finalizarTorneoYEntregarPremio(String idTorneo, String loginGanador) {
@@ -392,4 +412,68 @@ public class Club {
 		
 		torneo.retirarSocio(socio, esPreferencial);
 	}
+	
+	public void registrarPartidoPractica(TipoDisciplina tipo, LocalDate fecha, String login1, int sets1, String login2, int sets2) {
+	
+		DisciplinaIndividual d = buscarDisciplina(tipo);
+		
+		if(d == null) throw new IllegalArgumentException("El club no tiene esa disciplina");
+		
+		Usuario u1 = buscarUsuario(login1);
+		Usuario u2 = buscarUsuario(login2);
+		
+		if(!(u1 instanceof Socio)) throw new IllegalArgumentException("Jugador no encontrado: " + login1);
+		if(!(u2 instanceof Socio)) throw new IllegalArgumentException("Jugador no encontrado: " + login2);
+		
+		InscripcionIndividual i1 = d.buscarInscripcion((Socio)u1);
+		InscripcionIndividual i2 = d.buscarInscripcion((Socio)u2);
+		
+		if(i1 == null) throw new IllegalArgumentException("El jugador no esta inscrito en " + tipo);
+		if(i2 == null) throw new IllegalArgumentException("El jugador no esta inscrito en " + tipo);
+		
+		
+		EstadisticaIndividual e1;
+		EstadisticaIndividual e2;
+		
+		if(tipo==TipoDisciplina.TENIS_DE_MESA) {
+			e1 = new EstadisticaTenisMesa(i1,sets1,0);
+			e2 = new EstadisticaTenisMesa(i2,sets2,0);
+		}
+		else {
+			e1 = new EstadisticaTenisPadel(i1,sets1,0,0,0);
+			e2 = new EstadisticaTenisPadel(i2,sets2,0,0,0);
+		}
+		
+		
+		PartidoPractica partido = new PartidoPractica(fecha,d,List.of(e1),List.of(e2));
+		partido.registrarResultado();
+		
+		
+	}
+	
+	public void agregarIngreso(RegistroIngreso ingreso) {
+		ingresos.add(ingreso);
+	}
+
+
+	public List<RegistroIngreso> getIngresos() {
+		return new ArrayList<>(ingresos);
+	}
+	
+	
+	public void registrarMensualidad(String loginSocio, LocalDate fecha) {
+		
+		Usuario u = buscarUsuario(loginSocio);
+		
+		if(!(u instanceof Socio)) throw new IllegalArgumentException("Socio no encontrado: " + loginSocio);
+		
+		Mensualidad m = new Mensualidad(fecha,(Socio)u);
+		
+		ingresos.add(new RegistroIngreso(fecha,TipoIngreso.MENSUALIDAD,m.getValor()));
+		
+		
+	}
+	
+	
+	
 }

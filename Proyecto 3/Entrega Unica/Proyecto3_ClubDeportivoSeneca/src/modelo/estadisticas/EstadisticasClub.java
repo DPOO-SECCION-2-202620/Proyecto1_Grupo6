@@ -7,10 +7,12 @@ import java.util.TreeMap;
 
 import modelo.Club;
 import modelo.comun.TipoDisciplina;
+import modelo.comun.TipoIngreso;
 import modelo.individual.DisciplinaIndividual;
 import modelo.individual.InscripcionIndividual;
 import modelo.individual.RegistroPartidoIndividual;
 import modelo.individual.Reserva;
+import modelo.tienda.RegistroIngreso;
 import modelo.usuarios.Socio;
 import modelo.usuarios.Usuario;
 
@@ -74,6 +76,26 @@ InscripcionIndividual i = buscarInscripcion(loginSocio, disciplina);
 		resultado.put("Tienda", 0.0);
         resultado.put("Cafeteria", 0.0);
         resultado.put("Mensualidades", 0.0);
+        
+        
+         LocalDate fin = inicio.plusDays(4);
+         
+         for(RegistroIngreso r : club.getIngresos()) {
+        	 if(r.getFecha().isAfter(fin) || r.getFecha().isBefore(inicio)) {
+        		 continue;
+        	 }
+        	 
+             if (r.getTipo() == TipoIngreso.TIENDA) {
+                 resultado.put("Tienda", resultado.get("Tienda") + r.getMontoSinImpuestos());
+             } else if (r.getTipo() == TipoIngreso.CAFETERIA) {
+                 resultado.put("Cafeteria", resultado.get("Cafeteria") + r.getMontoSinImpuestos());
+             } else if (r.getTipo() == TipoIngreso.MENSUALIDAD) {
+                 resultado.put("Mensualidades", resultado.get("Mensualidades") + r.getMontoSinImpuestos());
+             }
+        	 
+         }
+        
+        
         return resultado;
 	}
 	

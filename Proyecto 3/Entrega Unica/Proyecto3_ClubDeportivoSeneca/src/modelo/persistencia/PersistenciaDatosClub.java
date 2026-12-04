@@ -16,6 +16,7 @@ import modelo.comun.EstadoSugerencia;
 import modelo.comun.Modalidad;
 import modelo.comun.Nivel;
 import modelo.comun.TipoDisciplina;
+import modelo.comun.TipoIngreso;
 import modelo.comun.TipoTemperatura;
 import modelo.individual.DisciplinaIndividual;
 import modelo.individual.InscripcionIndividual;
@@ -25,6 +26,7 @@ import modelo.tienda.ArticuloTienda;
 import modelo.tienda.Bebida;
 import modelo.tienda.ExistenciaArticulo;
 import modelo.tienda.Producto;
+import modelo.tienda.RegistroIngreso;
 import modelo.tienda.Snack;
 import modelo.tienda.SugerenciaProducto;
 import modelo.tienda.Ubicacion;
@@ -51,6 +53,11 @@ public class PersistenciaDatosClub {
         List<String> inscripciones = new ArrayList<>();
         List<String> reservas = new ArrayList<>();
         List<String> historial = new ArrayList<>();
+        List<String> ingresos = new ArrayList<>();
+        for (RegistroIngreso r : club.getIngresos()) {
+            ingresos.add(linea(r.getTipo().name(), r.getFecha().toString(),
+                    Double.toString(r.getMontoSinImpuestos())));
+        }
         
         
         for (Ubicacion u : club.getUbicaciones()) {
@@ -107,6 +114,7 @@ public class PersistenciaDatosClub {
         escribir("inscripciones_individuales.txt",inscripciones);
         escribir("reservas.txt",reservas);
         escribir("historial_partidos.txt", historial);
+        escribir("ingresos.txt", ingresos); 
     }
 
     public void cargarSobre(Club club) throws IOException {
@@ -179,6 +187,12 @@ public class PersistenciaDatosClub {
                         Integer.parseInt(row[5]),Integer.parseInt(row[6]),Modalidad.valueOf(row[7]));
                 d.registrarReserva(r);
             }
+            for (String[] row : leer("ingresos.txt", 3)) {
+                club.agregarIngreso(new RegistroIngreso(LocalDate.parse(row[1]),
+                        TipoIngreso.valueOf(row[0]), Double.parseDouble(row[2])));
+            }
+            
+            
         } catch (RuntimeException ex) {
             throw new IOException("Datos de persistencia complementaria invalidos",ex);
         }
