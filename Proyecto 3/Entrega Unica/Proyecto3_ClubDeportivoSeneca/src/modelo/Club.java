@@ -9,6 +9,7 @@ import modelo.comun.Modalidad;
 import modelo.comun.TipoDisciplina;
 import modelo.comun.TipoIngreso;
 import modelo.deportes.Equipo;
+import modelo.entrenamiento.Instalacion;
 import modelo.individual.DisciplinaIndividual;
 import modelo.individual.EstadisticaIndividual;
 import modelo.individual.EstadisticaTenisMesa;
@@ -44,6 +45,7 @@ public class Club {
 	private List<SugerenciaProducto>sugerencias;
 	private List<Torneo> torneos;
 	private List<RegistroIngreso> ingresos;
+	private List<Instalacion> instalaciones;
 	
 	
 	
@@ -56,6 +58,7 @@ public class Club {
 		this.ubicaciones = new ArrayList<>();
 		this.usuarios = new ArrayList<>();
 		this.ingresos = new ArrayList<>();
+		this.instalaciones = new ArrayList<>();
 	}
 	
 	
@@ -186,6 +189,10 @@ public class Club {
 		
 		if(disciplina == null) {
 			throw new IllegalArgumentException("La disciplina no existe");
+		}
+		
+		if (buscarInstalacion(codigo) == null) {
+			throw new IllegalArgumentException("La instalacion " + codigo + " no existe");
 		}
 		
 		Reserva reserva =  new Reserva(socio, disciplina, codigo, fecha, horaInicio, duracionMinutos, cantidadJugadores, modalidad);
@@ -474,6 +481,27 @@ public class Club {
 		
 	}
 	
+	public Instalacion buscarInstalacion(String codigo) {
+		for (Instalacion i : instalaciones) {
+			if (i.getCodigo().equals(codigo)) {
+				return i;
+			}
+		}
+		return null;
+	}
+	
+	
+	public void agregarInstalacion(Instalacion instalacion) {
+		if (buscarInstalacion(instalacion.getCodigo()) != null) {
+			throw new IllegalArgumentException("Ya existe la instalacion " + instalacion.getCodigo());
+		}
+		instalaciones.add(instalacion);
+	}
+	
+	
+	public List<Instalacion> getInstalaciones() {
+		return new ArrayList<>(instalaciones);
+	}
 	
 	
 }

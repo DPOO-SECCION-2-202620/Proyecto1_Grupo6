@@ -17,7 +17,9 @@ import modelo.comun.Modalidad;
 import modelo.comun.Nivel;
 import modelo.comun.TipoDisciplina;
 import modelo.comun.TipoIngreso;
+import modelo.comun.TipoInstalacion;
 import modelo.comun.TipoTemperatura;
+import modelo.entrenamiento.Instalacion;
 import modelo.individual.DisciplinaIndividual;
 import modelo.individual.InscripcionIndividual;
 import modelo.individual.RegistroPartidoIndividual;
@@ -53,6 +55,11 @@ public class PersistenciaDatosClub {
         List<String> inscripciones = new ArrayList<>();
         List<String> reservas = new ArrayList<>();
         List<String> historial = new ArrayList<>();
+        List<String> instalaciones = new ArrayList<>();
+        for (Instalacion inst : club.getInstalaciones()) {
+            instalaciones.add(linea(inst.getCodigo(), inst.getTipo().name(),
+                    Integer.toString(inst.getCapacidad()), Boolean.toString(inst.isTechada())));
+        }
         List<String> ingresos = new ArrayList<>();
         for (RegistroIngreso r : club.getIngresos()) {
             ingresos.add(linea(r.getTipo().name(), r.getFecha().toString(),
@@ -113,6 +120,7 @@ public class PersistenciaDatosClub {
         escribir("disciplinas.txt",disciplinas);
         escribir("inscripciones_individuales.txt",inscripciones);
         escribir("reservas.txt",reservas);
+        escribir("instalaciones.txt", instalaciones);
         escribir("historial_partidos.txt", historial);
         escribir("ingresos.txt", ingresos); 
     }
@@ -179,6 +187,11 @@ public class PersistenciaDatosClub {
                 i.restaurarRegistro(new RegistroPartidoIndividual(LocalDate.parse(row[2]),
                         Boolean.parseBoolean(row[3]), Integer.parseInt(row[4])));
             }
+            for (String[] row : leer("instalaciones.txt", 4)) {
+                club.agregarInstalacion(new Instalacion(row[0], TipoInstalacion.valueOf(row[1]),
+                        Integer.parseInt(row[2]), Boolean.parseBoolean(row[3])));
+            }
+            
             for (String[] row:leer("reservas.txt",8)) {
                 DisciplinaIndividual d=club.buscarDisciplina(TipoDisciplina.valueOf(row[0]));
                 Usuario u=club.buscarUsuario(row[1]);
@@ -187,6 +200,7 @@ public class PersistenciaDatosClub {
                         Integer.parseInt(row[5]),Integer.parseInt(row[6]),Modalidad.valueOf(row[7]));
                 d.registrarReserva(r);
             }
+           
             for (String[] row : leer("ingresos.txt", 3)) {
                 club.agregarIngreso(new RegistroIngreso(LocalDate.parse(row[1]),
                         TipoIngreso.valueOf(row[0]), Double.parseDouble(row[2])));
