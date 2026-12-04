@@ -1,6 +1,11 @@
 package modelo;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -14,6 +19,9 @@ import modelo.comun.DiaSemana;
 import modelo.comun.Modalidad;
 import modelo.comun.Nivel;
 import modelo.comun.TipoDisciplina;
+import modelo.comun.TipoIngreso;
+import modelo.comun.TipoInstalacion;
+import modelo.entrenamiento.Instalacion;
 import modelo.entrenamiento.Turno;
 import modelo.individual.DisciplinaIndividual;
 import modelo.individual.InscripcionIndividual;
@@ -21,6 +29,7 @@ import modelo.individual.Reserva;
 import modelo.persistencia.PersistenciaClub;
 import modelo.tienda.ArticuloTienda;
 import modelo.tienda.ExistenciaArticulo;
+import modelo.tienda.RegistroIngreso;
 import modelo.tienda.Ubicacion;
 import modelo.torneos.BonoDeDescuento;
 import modelo.torneos.InscripcionTorneoEmpleado;
@@ -165,4 +174,91 @@ public class PersistenciaTest {
         assertEquals(1, restaurado.buscarTorneo("T1").getInscripcionesEmpleados().size());
         assertEquals(1, ((Socio) restaurado.buscarUsuario("testSocio")).getBonos().size());
     }
+    @Test
+    void saldoDelSocioYGanadorDelTorneo() throws Exception {
+     
+        Club club = new Club();
+        Socio ana = new Socio("ana", "clave", "Ana", LocalDate.of(2003, 2, 1));
+        Socio juan = new Socio("juan", "clave", "Juan", LocalDate.of(2003, 3, 1));
+        club.agregarUsuario(ana);
+        club.agregarUsuario(juan);
+
+        Torneo torneo = new Torneo("T-200", "Torneo competitivo", Torneo.Tipo.COMPETITIVO,
+                Torneo.Modalidad.INDIVIDUAL, 10, 30000);
+        torneo.programar(LocalDate.of(2026, 12, 12), LocalTime.of(9, 0), LocalTime.of(11, 0));
+        club.agregarTorneo(torneo);
+        club.inscribirTorneo("T-200", ana);
+        club.inscribirTorneo("T-200", juan);
+        double pozo = torneo.getRecaudoTotal();
+        torneo.iniciar();
+        club.finalizarTorneoYEntregarPremio("T-200", "ana");
+
+ 
+        PersistenciaClub persistencia = new PersistenciaClub(temporal);
+        persistencia.guardar(club);
+        Club restaurado = persistencia.cargar();
+
+  
+        assertTrue(pozo > 0);
+        assertEquals(pozo, ((Socio) restaurado.buscarUsuario("ana")).getSaldo());
+        Torneo copia = restaurado.buscarTorneo("T-200");
+        assertEquals(Torneo.Estado.FINALIZADO, copia.getEstado());
+        assertEquals("ana", copia.getGanador().getLogin());
+    }
+    
+    @Test
+    void historialDePartidosIndividuales()throws Exception{
+    	
+    	 Club club = new Club();
+         Socio ana = new Socio("ana", "clave", "Ana", LocalDate.of(2003, 2, 1));
+         Socio juan = new Socio("juan", "clave", "Juan", LocalDate.of(2003, 3, 1));
+         club.agregarUsuario(ana);
+         club.agregarUsuario(juan);
+
+         DisciplinaIndividual tenis = new DisciplinaIndividual(TipoDisciplina.TENIS, 2);
+         club.agregarDisciplinaIndividual(tenis);
+         
+    	tenis.inscribirSocio(ana, Nivel.INTERMEDIO);
+    	tenis.inscribirSocio(juan, Nivel.INTERMEDIO);
+    	
+    	club.registrarPartidoPractica(TipoDisciplina.TENIS, LocalDate.of(2026, 11, 2), "ana", 2, "juan", 0);
+    	club.registrarPartidoPractica(TipoDisciplina.TENIS, LocalDate.of(2026, 11, 9), "ana", 1, "juan", 2);
+    	
+    	int ranking = tenis.buscarInscripcion(ana).getPuntajeRanking();
+    	
+        PersistenciaClub persistencia = new PersistenciaClub(temporal);
+        persistencia.guardar(club);
+        Club restaurado = persistencia.cargar();
+    	
+    	InscripcionIndividual i = restaurado.buscarDisciplina(TipoDisciplina.TENIS).buscarInscripcion((Socio) restaurado.buscarUsuario("ana"));
+    	
+        assertEquals(2, i.getHistorial().size());
+        assertTrue(i.getHistorial().get(0).isGano());
+        assertFalse(i.getHistorial().get(1).isGano());
+        assertEquals(ranking, i.getHistorial().get(1).getPuntajeDespues());
+    	
+    }
+    
+    @Test
+    void ingresosEInstalaciones() throws Exception {
+        
+        Club club = new Club();
+        club.agregarUsuario(new Socio("ana", "clave", "Ana", LocalDate.of(2003, 2, 1)));
+        club.agregarInstalacion(new Instalacion("T1", TipoInstalacion.CANCHA_TENIS, 4, false));
+        club.registrarMensualidad("ana", LocalDate.of(2026, 11, 2));
+        club.agregarIngreso(new RegistroIngreso(LocalDate.of(2026, 11, 3), TipoIngreso.CAFETERIA, 9000));
+
+        
+        PersistenciaClub persistencia = new PersistenciaClub(temporal);
+        persistencia.guardar(club);
+        Club restaurado = persistencia.cargar();
+
+       
+        assertEquals(2, restaurado.getIngresos().size());
+        assertEquals(TipoIngreso.MENSUALIDAD, restaurado.getIngresos().get(0).getTipo());
+        assertEquals(9000.0, restaurado.getIngresos().get(1).getMontoSinImpuestos());
+        assertNotNull(restaurado.buscarInstalacion("T1"));
+    }
+    
+    
 }
