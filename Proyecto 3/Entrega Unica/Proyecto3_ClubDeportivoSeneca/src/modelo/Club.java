@@ -229,6 +229,8 @@ public class Club {
 		if (exOrigen == null || !exOrigen.hayDisponibles(cantidad)) {
 			throw new IllegalArgumentException("El producto no existe en la sede origen o no hay stock suficiente.");
 		}
+		
+		if(cantidad != exOrigen.getCantidad()) throw new IllegalArgumentException("El traslado debe incluir todas las unidades(" + exOrigen.getCantidad() + "):el producto deja de venderse en el origen.");
 
 		ExistenciaArticulo exDestino = buscarExistencia(destinoId, codigoProducto);
 
@@ -236,7 +238,7 @@ public class Club {
 			throw new IllegalArgumentException("El producto ya está en el catálogo de la sede destino. Traslado denegado.");
 		}
 
-		exOrigen.retirarUnidades(cantidad);
+		existencias.remove(exOrigen);
 
 		Producto prod = buscarProducto(codigoProducto);
 		ExistenciaArticulo nuevaEx = new ExistenciaArticulo((ArticuloTienda) prod, destino, cantidad);
