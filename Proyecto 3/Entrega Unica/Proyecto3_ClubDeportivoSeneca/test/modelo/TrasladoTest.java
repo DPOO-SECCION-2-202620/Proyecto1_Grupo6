@@ -1,11 +1,16 @@
 package modelo;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+
 import modelo.tienda.ArticuloTienda;
-import modelo.tienda.Ubicacion; 
 import modelo.tienda.ExistenciaArticulo;
+import modelo.tienda.Ubicacion;
+import modelo.usuarios.Socio;
 class TrasladoTest {
 
     private Club club;
@@ -54,4 +59,19 @@ class TrasladoTest {
         assertEquals(10, club.consultarStock("T-01", "PRD-100"), "El stock de origen queda intacto");
         assertEquals(2, club.consultarStock("T-02", "PRD-100"), "El stock de destino queda intacto");
     }
+    
+    @Test
+    void compraDescuentaStockYRechazaSinUnidades() {
+        Socio socio = new Socio("ana", "clave", "Ana", LocalDate.of(2003, 2, 1));
+        club.agregarUsuario(socio);
+
+        club.comprar(socio, "PRD-100", 3, false);
+        assertEquals(7, club.consultarStock("T-01", "PRD-100"));
+
+        assertThrows(IllegalStateException.class, () -> club.comprar(socio, "PRD-100", 50, false));
+        assertEquals(7, club.consultarStock("T-01", "PRD-100"));
+    }
+    
+    
+    
 }

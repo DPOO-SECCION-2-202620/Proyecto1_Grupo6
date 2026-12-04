@@ -349,6 +349,18 @@ public class Club {
 		if(cantidad<=0) {
 			throw new IllegalArgumentException("La cantidad debe ser mayor que 0");
 		}
+		ExistenciaArticulo existencia = null;
+		
+		if(producto instanceof ArticuloTienda) {
+			for(ExistenciaArticulo ex 	:existencias) {
+				if(ex.getArticulo() == producto && ex.hayDisponibles(cantidad)) {
+					existencia = ex;
+					break;
+				}
+			}
+			if(existencia == null) throw new IllegalStateException("No hay unidades suficientes de " + producto.getNombre());
+		}
+		
 		Venta venta;
 		if(producto instanceof ArticuloCafeteria) {
 			venta = new VentaCafeteria(LocalDate.now(),socio);
@@ -368,6 +380,12 @@ public class Club {
 
 		    venta.aplicarBono(bono);
 		}
+		
+		
+		if (existencia != null) {
+			existencia.retirarUnidades(cantidad);
+		}
+		
 		
 		venta.registrarPuntosGanados();
 		
